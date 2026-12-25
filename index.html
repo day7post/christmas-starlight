@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="aurora-gold">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>四季星辰 · 平安夜星尘与初雪签名</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <canvas id="treeCanvas" aria-label="3D星尘守护圣诞树舞台"></canvas>
+
+  <!-- 第 0 幕：火漆星辰通行证 -->
+  <section id="entryOverlay" class="overlay active" aria-labelledby="entryTitle">
+    <div class="invitation-card">
+      <button id="waxSealSecretBtn" type="button" class="wax-seal" title="星辰火漆印章">
+        <span>✦</span>
+      </button>
+      <p class="chapter-kicker" id="returningBanner">第一章 · 平安夜星尘与初雪签名</p>
+      <h1 id="entryTitle">每一束降落在冬夜的星光<br />都有一棵生辰守护树</h1>
+      <p class="intro-sub">选一枚圣诞标志与喜欢的昵称，输入生辰点亮属于你的星座夜空。</p>
+
+      <form id="passportForm" novalidate>
+        <div class="field-group">
+          <label>选一枚你的圣诞专属标志</label>
+          <div id="avatarGrid" class="avatar-grid" role="radiogroup" aria-label="圣诞专属标志"></div>
+        </div>
+
+        <div class="field-group">
+          <div class="label-row">
+            <label for="nicknameInput">你的自由昵称</label>
+            <button type="button" id="randomNickBtn" class="text-action">🎲 随机灵感昵称</button>
+          </div>
+          <input id="nicknameInput" type="text" placeholder="随便起一个喜欢的名字…" autocomplete="nickname" required />
+        </div>
+
+        <div class="field-group">
+          <label>你的生辰（点亮专属星座星图与生辰倒计时）</label>
+          <div class="birthday-row">
+            <select id="birthMonth" aria-label="生辰月份"></select>
+            <select id="birthDay" aria-label="生辰日期"></select>
+            <input id="birthYear" type="number" min="1920" max="2026" placeholder="年份(选填)" aria-label="出生年份(选填)" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <button type="button" id="toggleCodeBtn" class="text-action">🔑 有专属圣诞密令？点此输入</button>
+          <div id="codeInputWrap" class="hidden">
+            <input id="secretCodeInput" type="text" placeholder="输入专属代码（如未收到可留空）" autocomplete="off" />
+          </div>
+          <p id="giftLinkBadge" class="gift-badge hidden">✦ 已识别你的专属星辰定制礼盒链接</p>
+        </div>
+
+        <p id="formError" class="form-error hidden" role="alert"></p>
+
+        <div class="entry-actions">
+          <button type="submit" id="enterCameraBtn" class="btn-primary">开启指尖手势魔法</button>
+          <button type="button" id="enterTouchBtn" class="btn-secondary">暂不开镜头，直接用指尖触屏游玩</button>
+        </div>
+        <p class="privacy-note">手势仅在你设备本地实时识别，画面绝不录制或上传；手机、平板、电脑均可畅玩。</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- 第 1~3 幕：主舞台 HUD -->
+  <header id="stageHud" class="stage-hud hidden">
+    <div class="hud-top">
+      <div class="guardian-pill">
+        <span id="hudAvatar">🦌</span>
+        <div>
+          <strong id="hudTitle">星辰守护树</strong>
+          <small id="hudStatus">滑动指尖或伸出单手施展魔法</small>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button type="button" id="openClimaxQuickBtn" class="icon-pill" title="拆盲盒、初雪写字与写回信">💌 礼盒与回信</button>
+        <button type="button" id="muteBtn" class="icon-pill" aria-label="开关声音">🔔 声音</button>
+        <button type="button" id="cameraToggleBtn" class="icon-pill" aria-label="开关手势镜头">📷 魔镜</button>
+      </div>
+    </div>
+
+    <!-- 右上角迷你手势魔镜 -->
+    <div id="magicMirrorWrap" class="magic-mirror hidden">
+      <video id="webcamVideo" playsinline muted autoplay></video>
+      <canvas id="skeletonCanvas" width="160" height="120"></canvas>
+    </div>
+
+    <!-- 星光能量进度 -->
+    <div class="energy-bar-wrap" aria-live="polite">
+      <span id="energyLabel">挂上 5 件圣诞礼物即可唤醒树顶伯利恒之星 (0/5)</span>
+      <div class="energy-track"><div id="energyFill" class="energy-fill"></div></div>
+    </div>
+
+    <!-- 底部手势指引 + 触屏直点魔法胶囊 -->
+    <nav class="gesture-dock" aria-label="指尖魔法动作">
+      <button type="button" id="actSnowBtn" class="dock-pill">
+        <span class="dock-icon">🖐️</span>
+        <span>张手 · 呼风唤雪</span>
+      </button>
+      <button type="button" id="actGiftBtn" class="dock-pill">
+        <span class="dock-icon">🤏</span>
+        <span id="actGiftLabel">捏合 · 挂礼物奏乐</span>
+      </button>
+      <button type="button" id="actStarBtn" class="dock-pill star-cta">
+        <span class="dock-icon">✌️</span>
+        <span>比耶 · 点亮顶星</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- 第 4 幕 A：悬念拉满但结局 100% 预定的圣诞星辰盲盒抽奖 -->
+  <section id="blindBoxModal" class="overlay hidden" aria-labelledby="blindBoxTitle">
+    <div class="modal-card blindbox-card">
+      <p class="chapter-kicker">伯利恒之星已点亮 · 幸运盲盒降临</p>
+      <h2 id="blindBoxTitle">凭直觉挑一只星辰礼盒拆开</h2>
+      <p id="blindBoxHint" class="intro-sub">三只流光星匣正在洗牌，点击任意一只揭晓今晚属于你的圣诞幸运礼！</p>
+
+      <div id="blindBoxGrid" class="blindbox-grid">
+        <button type="button" class="mystery-box" data-box="0">
+          <span class="box-emoji">🎁</span>
+          <span class="box-name">壹号流金星匣</span>
+        </button>
+        <button type="button" class="mystery-box" data-box="1">
+          <span class="box-emoji">🎀</span>
+          <span class="box-name">贰号极光星匣</span>
+        </button>
+        <button type="button" class="mystery-box" data-box="2">
+          <span class="box-emoji">🔔</span>
+          <span class="box-name">叁号初雪星匣</span>
+        </button>
+      </div>
+
+      <div id="prizeRevealBox" class="prize-reveal hidden">
+        <div class="prize-icon" id="prizeIcon">💎</div>
+        <p class="prize-tag">恭喜抽中命中注定的圣诞礼</p>
+        <h3 id="prizeName">专属圣诞礼盒</h3>
+        <p id="prizeSubtitle" class="prize-sub"></p>
+        <p id="unpickedNote" class="unpicked-note"></p>
+        <button type="button" id="goSnowAndLetterBtn" class="btn-primary">收下礼盒，去初雪上签名并拆开来信</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 第 4 幕 B & C：专属信笺 + 拟真雪地写字签名 + 无限字数回信 + 跨节日预告钩子 -->
+  <section id="climaxModal" class="overlay hidden" aria-labelledby="letterTitle">
+    <div class="modal-card letter-modal">
+      <button type="button" id="closeClimaxBtn" class="modal-close" aria-label="返回圣诞树舞台">✕</button>
+
+      <!-- 1. 定制圣诞信笺 -->
+      <article class="wax-letter">
+        <h2 id="letterTitle">致特别的你</h2>
+        <div id="letterBody" class="letter-body"></div>
+        <p id="letterSignature" class="letter-sign"></p>
+      </article>
+
+      <!-- 2. 拟真物理初雪地写字签名台 -->
+      <section class="snow-pad-section">
+        <div class="section-head">
+          <h3>❄️ 初雪亲笔签名台</h3>
+          <div class="inline-btns">
+            <button type="button" id="clearSnowBtn" class="text-action">捧新雪抹平重写</button>
+            <button type="button" id="downloadSnowBtn" class="text-action">保存初雪拓片</button>
+          </div>
+        </div>
+        <p class="section-tip">在下方积雪上用手指或鼠标写字签名，打开声音可听见真实的冰晶压雪“咯吱”声。</p>
+        <div class="snow-canvas-frame">
+          <canvas id="snowPadCanvas"></canvas>
+        </div>
+      </section>
+
+      <!-- 3. 无限字数写给送礼人的话 + 星辰许愿 -->
+      <section class="reply-section">
+        <div class="section-head">
+          <h3>💌 写一段话给我（不限字数）</h3>
+          <span id="charCountBadge" class="char-badge">想写多少都可以，一字不漏送达</span>
+        </div>
+        <textarea id="replyTextarea" rows="4" placeholder="此时此刻有什么想对我说的、平时的悄悄话、或者看完这棵圣诞树的心情，都可以写在这里（篇幅无限，写多少都能完整寄达）…"></textarea>
+        <input id="wishInput" type="text" placeholder="✨ 顺便对着伯利恒之星许一个新年或生辰小愿望吧（选填）" />
+        <button type="button" id="sendReplyBtn" class="btn-primary">寄出我的回信、心愿与初雪亲笔签名</button>
+        <p id="replyToast" class="reply-toast hidden" role="status"></p>
+      </section>
+
+      <!-- 4. 跨节日时空预告舱（过年篇 & 生辰篇粘性钩子） -->
+      <section class="festival-hooks">
+        <h3>⏳ 下一站星辰剧场预告（凭今日通行证回归解锁）</h3>
+        <div id="festivalChaptersList" class="chapters-grid"></div>
+      </section>
+
+      <div class="modal-footer-actions">
+        <button type="button" id="backToTreeBtn" class="btn-secondary">回到圣诞树继续拨雪奏乐</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 隐藏模块：圣诞老人跨节日制卡人工作台 (#studio) -->
+  <section id="studioModal" class="overlay hidden" aria-labelledby="studioTitle">
+    <div class="modal-card studio-card">
+      <div class="section-head">
+        <h2 id="studioTitle">🎅 圣诞星辰 · 专属密令与预定盲盒制卡台</h2>
+        <button type="button" id="closeStudioBtn" class="modal-close">✕</button>
+      </div>
+      <p class="section-tip">在这里为不同的人定制专属分类、信笺与 100% 必中的预定盲盒礼物，一键生成专属定制直达链接。</p>
+
+      <div class="studio-grid">
+        <label>收礼人专属分类（对应 Google Drive 个人分类夹）
+          <input id="stCategory" type="text" value="特别挚爱" />
+        </label>
+        <label>主题配色
+          <select id="stTheme">
+            <option value="rose-snow">玫瑰粉雪（挚爱浪漫）</option>
+            <option value="aurora-gold">流金森绿（经典极光）</option>
+            <option value="starlight-blue">极光冰蓝（静谧星河）</option>
+            <option value="amber-flame">暖焰琥珀（壁炉暖冬）</option>
+          </select>
+        </label>
+        <label>信笺标题
+          <input id="stTitle" type="text" value="致我最偏爱的你 · 圣诞专属来信" />
+        </label>
+        <label>落款署名
+          <input id="stSign" type="text" value="一直把你放在心上的人" />
+        </label>
+      </div>
+
+      <label class="full-label">专属信笺正文（每行一段）
+        <textarea id="stBody" rows="4">这片初雪和整棵流光圣诞树，都是今晚专门为你准备的。
+愿你在这个冬天抬头有星辰，低头有偏爱；从今晚的初雪到除夕的烟火，再到你的生辰，每一站我都替你留好了惊喜。</textarea>
+      </label>
+
+      <div class="studio-grid">
+        <label>预定必中盲盒礼物图标
+          <input id="stPrizeIcon" type="text" value="🎁" />
+        </label>
+        <label>预定必中盲盒礼物名称（她抽任何盒子都 100% 开出这个！）
+          <input id="stPrizeName" type="text" value="富士拍立得相机心愿兑换券" />
+        </label>
+        <label>礼物兑现说明副标题
+          <input id="stPrizeSub" type="text" value="截屏此盲盒发给我，随时兑现这份圣诞专属礼物" />
+        </label>
+        <label>盲盒陪跑展示项（逗号分隔，增加开盒真实悬念感）
+          <input id="stDecoys" type="text" value="冬日热红酒微醺夜, 2027全年免生气金牌" />
+        </label>
+      </div>
+
+      <div class="entry-actions">
+        <button type="button" id="stGenLinkBtn" class="btn-primary">生成她的专属定制直达链接</button>
+      </div>
+      <textarea id="stOutputLink" class="studio-out hidden" rows="2" readonly></textarea>
+
+      <hr class="studio-divider" />
+      <h3>📨 收件箱与 Google Drive 自动归档网关设置</h3>
+      <label class="full-label">Google Drive 自动按人分类网关 URL（可选，粘贴 Apps Script 部署链接）
+        <input id="stWebhookUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      </label>
+      <div class="inline-btns">
+        <button type="button" id="stSaveCfgBtn" class="btn-secondary">保存网关配置</button>
+        <button type="button" id="stProbeMailBtn" class="btn-secondary">发送测试邮件激活 Gmail 收件箱</button>
+      </div>
+      <p id="stStatusMsg" class="section-tip"></p>
+    </div>
+  </section>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
