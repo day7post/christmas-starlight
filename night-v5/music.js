@@ -9,16 +9,39 @@ class WinterMusic {
     this.index = 0;
     this.songBox = null;
     this.songFrame = null;
+    this.loopTimer = 0;
+    this.autoWanted = true;
+    this.userOff = false;
+    // Default background song on entry: try immediately; browsers that block
+    // audible autoplay get it on the first tap/keypress anywhere on the page.
+    const kick = (e) => {
+      if (!this.autoWanted || this.userOff || this.on) return;
+      if (e && e.target && e.target.closest && e.target.closest('#sound,#bg-song')) return;
+      this.enable(true).then(() => this.syncButton()).catch(() => {});
+    };
+    document.addEventListener('pointerdown', kick, true);
+    document.addEventListener('touchstart', kick, true);
+    document.addEventListener('keydown', kick, true);
+    setTimeout(() => kick(null), 300);
   }
-  // Background song: Mr. "Broken Heart" — YOUYA (松下優也),
-  // streamed from the official Sony Music YouTube upload (embed), not hosted here.
+  syncButton() {
+    const btn = document.getElementById('sound');
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', String(this.on));
+    btn.setAttribute('aria-label', this.on ? '关闭音乐' : '开启音乐');
+    btn.title = this.on ? '关闭音乐' : '开启音乐';
+  }
+  // Background song: Mr. "Broken Heart" — YOUYA (松下優也), streamed via
+  // NetEase Cloud Music's official outchain player (song id 22746816),
+  // which plays on mainland networks where YouTube embeds show a blank page.
+  // Audio is not hosted in this repo.
   ensureSong() {
     if (this.songFrame) return;
     const box = document.createElement('div');
     box.id = 'bg-song';
     box.setAttribute('aria-label', '背景音乐 Mr. Broken Heart');
     box.style.cssText =
-      'position:fixed;left:12px;bottom:12px;z-index:5;width:220px;max-width:56vw;' +
+      'position:fixed;left:12px;bottom:12px;z-index:5;width:300px;max-width:78vw;' +
       'background:rgba(6,14,24,.72);border:1px solid rgba(255,215,160,.35);border-radius:12px;' +
       'padding:6px;color:#ffe9c4;font:12px/1.4 system-ui,sans-serif;backdrop-filter:blur(8px)';
     const label = document.createElement('div');
@@ -27,36 +50,33 @@ class WinterMusic {
     const frame = document.createElement('iframe');
     frame.title = 'Mr. "Broken Heart" — YOUYA';
     frame.src =
-      'https://www.youtube.com/embed/wvpABFIAvxs?enablejsapi=1&loop=1&playlist=wvpABFIAvxs&controls=1&rel=0&playsinline=1';
-    frame.allow = 'autoplay; encrypted-media; picture-in-picture';
-    frame.referrerPolicy = 'strict-origin-when-cross-origin';
-    frame.style.cssText = 'display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:#000';
+      'https://music.163.com/outchain/player?type=2&id=22746816&auto=1&height=66';
+    frame.allow = 'autoplay; encrypted-media';
+    frame.style.cssText = 'display:block;width:100%;height:86px;border:0;border-radius:8px;background:transparent';
     box.append(label, frame);
     document.body.append(box);
     this.songBox = box;
     this.songFrame = frame;
   }
-  songCommand(func, args = []) {
-    this.songFrame?.contentWindow?.postMessage(
-      JSON.stringify({ event: 'command', func, args }),
-      'https://www.youtube.com'
-    );
-  }
   playSong() {
     this.ensureSong();
     this.songBox.style.display = '';
-    const play = () => {
-      if (!this.on) return;
-      this.songCommand('setVolume', [70]);
-      this.songCommand('playVideo');
-    };
-    play();
-    // The embed may still be loading on first enable; retry until it accepts commands.
-    [600, 1500, 3000].forEach((ms) => setTimeout(play, ms));
+    // Single-song outchain player does not loop; reload it after the track
+    // (3:38) so the background song repeats.
+    clearTimeout(this.loopTimer);
+    this.loopTimer = setTimeout(() => {
+      if (!this.on || !this.songFrame) return;
+      this.songFrame.src =
+        'https://music.163.com/outchain/player?type=2&id=22746816&auto=1&height=66&_=' + Date.now();
+      this.playSong();
+    }, 222000);
   }
   pauseSong() {
-    this.songCommand('pauseVideo');
-    if (this.songBox) this.songBox.style.display = 'none';
+    clearTimeout(this.loopTimer);
+    // Removing the player is the reliable way to stop its audio.
+    this.songBox?.remove();
+    this.songBox = null;
+    this.songFrame = null;
   }
   async context() {
     const Audio = window.AudioContext || window.webkitAudioContext;
@@ -112,6 +132,7 @@ class WinterMusic {
   }
   async enable(on) {
     if (!on) {
+      if (this.on) this.userOff = true;
       this.on = false;
       clearInterval(this.timer);
       this.pauseSong();
@@ -123,13 +144,24 @@ class WinterMusic {
       }
       return;
     }
-    const c = await this.context();
     if (this.on) return;
+    this.userOff = false;
     this.on = true;
-    this.speaker = c.createGain();
-    this.speaker.gain.value = 0.5;
-    this.speaker.connect(c.destination);
+    this.syncButton();
+    // Song first: it is an embedded player and must not wait on the
+    // WebAudio context, whose resume() can hang until a user gesture.
     this.playSong();
+    try {
+      const c = await Promise.race([
+        this.context(),
+        new Promise((r) => setTimeout(() => r(null), 400)),
+      ]);
+      if (c && this.on && !this.speaker) {
+        this.speaker = c.createGain();
+        this.speaker.gain.value = 0.5;
+        this.speaker.connect(c.destination);
+      }
+    } catch {}
   }
   chime(type, step = 0) {
     if (!this.on || !this.speaker) return;
