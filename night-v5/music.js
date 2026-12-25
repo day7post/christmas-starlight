@@ -7,6 +7,56 @@ class WinterMusic {
     this.on = false;
     this.timer = 0;
     this.index = 0;
+    this.songBox = null;
+    this.songFrame = null;
+  }
+  // Background song: Mr. "Broken Heart" — YOUYA (松下優也),
+  // streamed from the official Sony Music YouTube upload (embed), not hosted here.
+  ensureSong() {
+    if (this.songFrame) return;
+    const box = document.createElement('div');
+    box.id = 'bg-song';
+    box.setAttribute('aria-label', '背景音乐 Mr. Broken Heart');
+    box.style.cssText =
+      'position:fixed;left:12px;bottom:12px;z-index:5;width:220px;max-width:56vw;' +
+      'background:rgba(6,14,24,.72);border:1px solid rgba(255,215,160,.35);border-radius:12px;' +
+      'padding:6px;color:#ffe9c4;font:12px/1.4 system-ui,sans-serif;backdrop-filter:blur(8px)';
+    const label = document.createElement('div');
+    label.textContent = '♪ Mr. "Broken Heart" — YOUYA';
+    label.style.cssText = 'padding:2px 4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+    const frame = document.createElement('iframe');
+    frame.title = 'Mr. "Broken Heart" — YOUYA';
+    frame.src =
+      'https://www.youtube.com/embed/wvpABFIAvxs?enablejsapi=1&loop=1&playlist=wvpABFIAvxs&controls=1&rel=0&playsinline=1';
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture';
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.style.cssText = 'display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:#000';
+    box.append(label, frame);
+    document.body.append(box);
+    this.songBox = box;
+    this.songFrame = frame;
+  }
+  songCommand(func, args = []) {
+    this.songFrame?.contentWindow?.postMessage(
+      JSON.stringify({ event: 'command', func, args }),
+      'https://www.youtube.com'
+    );
+  }
+  playSong() {
+    this.ensureSong();
+    this.songBox.style.display = '';
+    const play = () => {
+      if (!this.on) return;
+      this.songCommand('setVolume', [70]);
+      this.songCommand('playVideo');
+    };
+    play();
+    // The embed may still be loading on first enable; retry until it accepts commands.
+    [600, 1500, 3000].forEach((ms) => setTimeout(play, ms));
+  }
+  pauseSong() {
+    this.songCommand('pauseVideo');
+    if (this.songBox) this.songBox.style.display = 'none';
   }
   async context() {
     const Audio = window.AudioContext || window.webkitAudioContext;
@@ -64,6 +114,7 @@ class WinterMusic {
     if (!on) {
       this.on = false;
       clearInterval(this.timer);
+      this.pauseSong();
       if (this.speaker) {
         const bus = this.speaker;
         bus.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.075);
@@ -78,18 +129,7 @@ class WinterMusic {
     this.speaker = c.createGain();
     this.speaker.gain.value = 0.5;
     this.speaker.connect(c.destination);
-    this.index = 0;
-    this.next = c.currentTime + 0.05;
-    const schedule = () => {
-      if (!this.on) return;
-      if (this.next < c.currentTime - 0.3) this.next = c.currentTime + 0.025;
-      while (this.next < c.currentTime + 0.6) {
-        this.beat(this.speaker, this.index++, this.next);
-        this.next += 0.77;
-      }
-    };
-    schedule();
-    this.timer = setInterval(schedule, 210);
+    this.playSong();
   }
   chime(type, step = 0) {
     if (!this.on || !this.speaker) return;
