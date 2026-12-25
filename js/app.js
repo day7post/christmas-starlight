@@ -4,7 +4,7 @@ import { encodeGiftToken, decodeGiftToken, resolveGiftContent } from './crypto-g
 import { isValidAppsScriptWebhook, loadEndpointConfig, saveEndpointConfig, sendEntryUnlock, sendStarWish, sendStudioActivationProbe } from './telemetry.js';
 import { MusicBoxAudio } from './audio.js';
 import { SnowWriterPad } from './snow-writer.js';
-import { StarlightTreeEngine } from './tree3d.js';
+import { StarlightTreeEngine, STARDUST_COLORS } from './tree3d.js';
 import { HandMagicController } from './gestures.js';
 
 const $ = (id) => document.getElementById(id);
@@ -13,7 +13,7 @@ const on = (id, ev, fn) => $(id).addEventListener(ev, fn);
 const state = {
   avatar: CHRISTMAS_AVATARS[0].icon, name: '', month: 12, day: 25, year: null, code: '',
   hashGiftToken: '', sessionWebhook: '', zodiac: null, daysLeft: 0, resolvedGift: null, drawnPrizeName: '',
-  blindBoxOpened: false, starTimer: 0, cameraActive: false, sealTapCount: 0
+  blindBoxOpened: false, starTimer: 0, cameraActive: false, sealTapCount: 0, stardust: -1, themePick: ''
 };
 
 const audio = new MusicBoxAudio();
@@ -75,10 +75,28 @@ function initPassport() {
   on('waxSealSecretBtn', 'click', () => { if (++state.sealTapCount >= 5) { state.sealTapCount = 0; openStudio(); } });
   on('passportForm', 'submit', (e) => { e.preventDefault(); enterStage(true); });
   on('enterTouchBtn', 'click', () => enterStage(false));
+  on('giftOpenBtn', 'click', () => { enterStage.quick = true; enterStage(false); });
+  document.querySelectorAll('[data-theme-pick]').forEach((b) => b.addEventListener('click', () => {
+    state.themePick = b.dataset.themePick; document.documentElement.dataset.theme = state.themePick;
+    tree.setProfile({ themeId: state.themePick });
+    document.querySelectorAll('[data-theme-pick]').forEach((x) => x.classList.toggle('selected', x === b));
+  }));
+  const pal = $('stardustPalette');
+  STARDUST_COLORS.forEach((c, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'stardust-chip';
+    b.dataset.stardust = String(i); b.title = `${c.name}星屑 · 拖过树身上色`; b.style.background = c.hex; b.textContent = '✦';
+    pal.appendChild(b);
+  });
+  pal.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-stardust]'); if (!b) return;
+    state.stardust = Number(b.dataset.stardust);
+    pal.querySelectorAll('.stardust-chip').forEach((x) => x.classList.toggle('selected', x === b));
+    $('hudStatus').textContent = state.stardust >= 0 ? `✦ 已捧起${STARDUST_COLORS[state.stardust].name}星屑，拖过树身层层上色` : '指尖滑动旋转圣诞树 · 点击树枝挂上八音盒礼物';
+  });
 }
 
 async function enterStage(withCam) {
-  const errEl = $('formError'), name = $('nicknameInput').value.trim();
+  const errEl = $('formError'); let name = $('nicknameInput').value.trim(); if (!name && enterStage.quick) { name = RANDOM_CHRISTMAS_NICKNAMES[(Math.random()*RANDOM_CHRISTMAS_NICKNAMES.length)|0]; $('nicknameInput').value = name; }
   const month = Number($('birthMonth').value), day = Number($('birthDay').value);
   const rawY = $('birthYear').value.trim(), year = rawY ? Number(rawY) : null, code = $('secretCodeInput').value.trim();
   if (!name) { errEl.textContent = '请先填一个你喜欢的自由昵称哦'; errEl.classList.remove('hidden'); return; }
@@ -91,7 +109,7 @@ async function enterStage(withCam) {
   state.resolvedGift = await resolveGiftContent({ name, avatar: state.avatar, month, day, code, hashGiftToken: state.hashGiftToken });
   savePassportMemory({ name, avatar: state.avatar, month, day, year });
 
-  const themeId = state.resolvedGift.themeId || state.zodiac.themeId;
+  const themeId = state.themePick || state.resolvedGift.themeId || state.zodiac.themeId;
   document.documentElement.dataset.theme = themeId;
   tree.setProfile({ zodiac: state.zodiac, themeId });
   $('hudAvatar').textContent = state.avatar; $('hudTitle').textContent = `${name} 的${state.zodiac.nameZh}圣诞树`;
@@ -176,7 +194,12 @@ function bindEvents() {
     down = { x: e.clientX, y: e.clientY, nx: e.clientX / innerWidth, ny: e.clientY / innerHeight };
     tree.setWandTarget(down.nx, down.ny, true);
   });
-  cv.addEventListener('pointermove', (e) => { if ($('entryOverlay').classList.contains('hidden')) tree.setWandTarget(e.clientX / innerWidth, e.clientY / innerHeight, true); });
+  cv.addEventListener('pointermove', (e) => {
+    if (!$('entryOverlay').classList.contains('hidden')) return;
+    const nx = e.clientX / innerWidth, ny = e.clientY / innerHeight;
+    tree.setWandTarget(nx, ny, true);
+    if (down && state.stardust >= 0) tree.paintStardust(nx, ny, state.stardust);
+  });
   cv.addEventListener('pointerup', (e) => {
     if (!down) return;
     if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 18) {
@@ -185,6 +208,45 @@ function bindEvents() {
     down = null;
   });
 
+  cv.addEventListener('dblclick', () => { $('hudStatus').textContent = tree.toggleGalaxy() ? '🌌 圣诞树展开成银河 · 再双击收回' : '🎄 银河收回成树'; });
+  on('galaxyBtn', 'click', () => { $('hudStatus').textContent = tree.toggleGalaxy() ? '🌌 圣诞树展开成银河 · 再点收回' : '🎄 银河收回成树'; });
+  on('scatterBtn', 'click', () => { const on2 = tree.toggleScatter(); $('scatterBtn').textContent = on2 ? '✨ 聚合' : '✨ 散开'; });
+  on('photoBtn', 'click', () => $('photoInput').click());
+  on('photoInput', 'change', (e) => {
+    [...e.target.files].slice(0, 24).forEach((f) => { const img = new Image(); img.onload = () => { tree.addPhoto(img); $('hudStatus').textContent = '🖼️ 照片已挂上树（只在本机，不上传）'; }; img.src = URL.createObjectURL(f); });
+    e.target.value = '';
+  });
+  let codeTimer = 0;
+  on('codeOverlayBtn', 'click', () => {
+    const el = $('codeOverlay'), show = el.classList.toggle('hidden') === false;
+    clearInterval(codeTimer); if (!show) return;
+    const lines = ['// noel.js · 为你点亮', 'const tree = light(stardust);', 'tree.paint(\'烟粉\', \'琥珀\');', 'hang(ornaments, musicBox);', 'ignite(topStar); // 烟花', 'galaxy.expand(); snow.fall();', `to: ${state.name || '亲爱的你'}`, '// 圣诞快乐 ✦'];
+    let li = 0, ci = 0; el.textContent = '';
+    codeTimer = setInterval(() => { if (li >= lines.length) { clearInterval(codeTimer); return; }
+      el.textContent += lines[li][ci++] || ''; if (ci > lines[li].length) { el.textContent += '\n'; li++; ci = 0; } }, 34);
+  });
+  on('customizeBtn', 'click', openStudio);
+  on('replayBtn', 'click', () => { tree.resetShow(); state.blindBoxOpened = false;
+    $('energyFill').style.width = '0%'; $('energyLabel').textContent = '挂上 5 件圣诞礼物即可唤醒树顶伯利恒之星 (0/5)';
+    $('actGiftLabel').textContent = '捏合 · 挂礼物奏乐'; $('hudStatus').textContent = '↺ 重新开场 · 点击树枝挂礼物'; });
+  const setPure = (onPure) => { document.body.classList.toggle('pure-mode', onPure); $('pureExitBtn').classList.toggle('hidden', !onPure); };
+  on('pureModeBtn', 'click', () => setPure(true));
+  on('pureExitBtn', 'click', () => setPure(false));
+  on('cardDownloadBtn', 'click', () => {
+    const who = state.name || '亲爱的你';
+    const html = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>圣诞星光 · 致${who}</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#123,#040b14);color:#ffe9b3;font-family:Georgia,serif;text-align:center}h1{font-size:42px}.tree{font-size:110px;animation:b 2s ease-in-out infinite}@keyframes b{50%{transform:translateY(-10px) scale(1.04)}}</style></head><body><main><div class="tree">🎄</div><h1>Merry Christmas</h1><p>TO: ${who}</p><p>愿这个冬天，爱与好运同在，我们平安就好。</p><p><a style="color:#9fe8c0" href="${location.origin}${location.pathname}">打开完整星尘圣诞树 ✦</a></p></main></body></html>`;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    a.download = `圣诞贺卡-致${who}.html`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    $('hudStatus').textContent = '💌 独立贺卡已下载，发给朋友点开就是祝福';
+  });
+  addEventListener('keydown', (e) => {
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+    if (e.key === 'z' || e.key === 'Z') tree.toggleScatter();
+    else if (e.key === ' ') { e.preventDefault(); tree.gather(); }
+    else if (e.key === 'g' || e.key === 'G') tree.toggleGalaxy();
+    else if (e.key === 'p' || e.key === 'P') setPure(true);
+    else if (e.key === 'Escape') setPure(false);
+  });
   on('actSnowBtn', 'click', doSnow);
   on('actGiftBtn', 'click', () => doHang(0.35 + Math.random() * 0.3, 0.35 + Math.random() * 0.4));
   on('actStarBtn', 'click', doStar);
@@ -272,6 +334,7 @@ bindEvents();
   if (h === '#studio' || q.get('studio') === '1') openStudio();
   const gm = h.match(/gift=([A-Za-z0-9_-]+)/);
   if (gm && decodeGiftToken(gm[1])) { state.hashGiftToken = gm[1]; $('giftLinkBadge').classList.remove('hidden'); }
+  if (q.has('grown')) { enterStage.quick = true; enterStage(false); }
   if (q.get('code')) { $('secretCodeInput').value = q.get('code'); $('codeInputWrap').classList.remove('hidden'); }
   if (isValidAppsScriptWebhook(q.get('gw'))) state.sessionWebhook = q.get('gw').trim();
 })();

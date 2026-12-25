@@ -716,3 +716,21 @@ input:focus, select:focus, textarea:focus {
     padding: 8px 4px;
   }
 }
+
+/* 融合四站：礼盒首屏 / 主题前置 / 星屑盘 / 代码浮层 / 纯净录屏 */
+.gift-hero{display:flex;align-items:center;gap:14px;width:100%;margin:4px 0 14px;padding:16px 18px;border-radius:18px;border:1px solid var(--panel-border);background:linear-gradient(135deg,rgba(244,223,168,.18),rgba(255,255,255,.04));color:var(--gold-strong);cursor:pointer;text-align:left}
+.gift-hero-box{font-size:44px;animation:giftBob 1.8s ease-in-out infinite}
+@keyframes giftBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+.gift-hero-text{font-family:var(--serif);font-size:17px;line-height:1.5}
+.gift-hero-text small{font-size:12.5px;color:var(--text-muted);font-family:var(--sans)}
+.theme-switch{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-bottom:10px}
+.theme-pill{background:rgba(255,255,255,.05);border:1px solid var(--panel-border);color:var(--text-main);border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer}
+.theme-pill.selected{border-color:var(--gold);background:rgba(244,223,168,.18);color:var(--gold-strong)}
+.form-optional-tip{text-align:center;font-size:12px;color:var(--text-muted);margin-bottom:12px}
+.stardust-palette{display:flex;gap:8px;justify-content:center;margin:0 auto 10px;pointer-events:auto}
+.stardust-chip{width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;font-size:15px;color:#1a1408;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.stardust-chip.selected{border-color:#fff;transform:scale(1.18)}
+.code-overlay{position:fixed;left:14px;top:84px;z-index:14;max-width:min(340px,72vw);padding:12px 14px;border-radius:14px;background:rgba(4,10,18,.62);border:1px solid rgba(150,220,190,.28);color:#9fe8c0;font:11.5px/1.65 ui-monospace,Menlo,monospace;white-space:pre-wrap;pointer-events:none;backdrop-filter:blur(6px)}
+.pure-exit{position:fixed;right:14px;bottom:14px;z-index:40;background:rgba(10,24,34,.55);border:1px solid var(--panel-border);color:var(--gold-strong);border-radius:999px;padding:7px 14px;font-size:12px;cursor:pointer;opacity:.55}
+.pure-exit:hover{opacity:1}
+body.pure-mode .stage-hud{opacity:0;pointer-events:none}

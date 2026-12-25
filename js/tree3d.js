@@ -5,6 +5,12 @@ const THEMES = {
   'amber-flame': { bgTop: '#120806', bgMid: '#24110B', bgBot: '#33190F', leafA: '#FFB85C', leafB: '#D96B27', ribbon: '#FFF0AD', star: '#FFF7D6' }
 };
 const ORNAMENTS = ['🎁', '🔔', '❄️', '🍪', '🍬', '🎀', '🌟', '🦌', '🧦', '🕯️', '🍎', '💎'];
+// 融合 trippreview 星屑上色：月银/烟粉/杏桃/琥珀/翡翠/鸢尾
+export const STARDUST_COLORS = [
+  { id:'moon-silver', name:'月银', hex:'#E8EEF7' }, { id:'smoke-pink', name:'烟粉', hex:'#F2A7C3' },
+  { id:'apricot', name:'杏桃', hex:'#FFC48F' }, { id:'amber', name:'琥珀', hex:'#F5B84C' },
+  { id:'jade', name:'翡翠', hex:'#3ED6A5' }, { id:'iris', name:'鸢尾', hex:'#9B8CF2' }
+];
 
 export function projectParticlesSoA({ count, px, py, pz, angleY, cx, cy, treeScale, fov, outX, outY, outScale, bucketHeads, bucketNext }) {
   bucketHeads.fill(-1);
@@ -40,7 +46,10 @@ export class StarlightTreeEngine {
     this.wand = { x: 0.5, y: 0.55, tx: 0.5, ty: 0.55, vx: 0, vy: 0, active: false };
     this.pinchHolding = false; this.nextOrnIdx = 0; this.ornaments = [];
     this.starLit = false; this.starPulse = 0; this.meteor = null;
-    this._initGeometry(); this.resize(); this._bakeSprites();
+    this.pTint = new Int8Array(N).fill(-1); this.galaxy = 0; this.galaxyTarget = 0;
+    this.scatter = 0; this.scatterTarget = 0; this.zoomPulse = 0; this.fireworks = []; this.photos = [];
+    this.gx = new Float32Array(N); this.gy = new Float32Array(N); this.gz = new Float32Array(N);
+    this._initGeometry(); this._initGalaxy(); this.resize(); this._bakeSprites();
   }
   _initGeometry() {
     for (let i = 0; i < this.N; i++) {
@@ -65,9 +74,17 @@ export class StarlightTreeEngine {
       this.snow[b + 2] = 0.0012 + Math.random() * 0.0028; this.snow[b + 3] = 4 + Math.random() * 8; this.snow[b + 4] = Math.random() * Math.PI * 2;
     }
   }
+  _initGalaxy() { // 点树展开银河：粒子预计算银河盘位置，galaxy 0→1 平滑变形
+    for (let i = 0; i < this.N; i++) {
+      const arm = i % 3, u = Math.pow(Math.random(), 0.62), th = arm * 2.094 + u * 4.6 + (Math.random() - 0.5) * 0.55;
+      const r = 0.08 + u * 1.05;
+      this.gx[i] = Math.cos(th) * r; this.gz[i] = Math.sin(th) * r * 0.42; this.gy[i] = (Math.random() - 0.5) * 0.16 * (1 - u) - 0.05;
+    }
+  }
   _bakeSprites() {
     const t = THEMES[this.themeId] || THEMES['aurora-gold'];
     this.sprites = [makeSprite(t.leafA, true), makeSprite(t.leafB, false), makeSprite(t.ribbon, true), makeSprite('#FFFFFF', true)];
+    this.tintSprites = STARDUST_COLORS.map((c) => makeSprite(c.hex, true));
   }
   setProfile({ zodiac, themeId }) {
     if (zodiac) this.zodiac = zodiac;
@@ -107,11 +124,29 @@ export class StarlightTreeEngine {
     return { count: this.ornaments.length, readyForStar: this.ornaments.length >= 5, icon };
   }
   igniteTopStar() {
-    const first = !this.starLit; this.starLit = true; this.starPulse = 1.0;
+    const first = !this.starLit; this.starLit = true; this.starPulse = 1.0; this.zoomPulse = 1.0; this._firework(this.w*0.5, this.h*0.3); this._firework(this.w*0.3, this.h*0.42); this._firework(this.w*0.7, this.h*0.42);
     this._burst(this.w * 0.5, this.h * 0.51 - 0.88 * Math.min(this.w * 0.43, this.h * 0.36), 90, 2);
     return first;
   }
+  paintStardust(nx, ny, colorIdx, radiusPx = 90) { // 星屑拖过树身层层上色（按投影距离染色）
+    if (colorIdx < 0) return 0; let painted = 0;
+    const sx = nx * this.w, sy = ny * this.h;
+    for (let i = 0; i < this.N; i++) {
+      const dx = this.outX[i] - sx, dy = this.outY[i] - sy;
+      if (dx * dx + dy * dy < radiusPx * radiusPx && this.pTint[i] !== colorIdx) { this.pTint[i] = colorIdx; painted++; }
+    }
+    if (painted) this._burst(sx, sy, 6, 2);
+    return painted;
+  }
+  toggleGalaxy() { this.galaxyTarget = this.galaxyTarget > 0.5 ? 0 : 1; return this.galaxyTarget > 0.5; }
+  toggleScatter() { this.scatterTarget = this.scatterTarget > 0.5 ? 0 : 1; return this.scatterTarget > 0.5; }
+  gather() { this.scatterTarget = 0; this.galaxyTarget = 0; }
+  addPhoto(img) { if (this.photos.length >= 24) this.photos.shift(); const idx = this.photos.length;
+    this.photos.push({ img, u: 0.25 + (idx % 6) * 0.11, ang: idx * 1.7 }); return this.photos.length; }
+  resetShow() { this.ornaments = []; this.nextOrnIdx = 0; this.starLit = false; this.pTint.fill(-1); this.gather(); this.photos = []; }
   launchWishMeteor() { this.meteor = { x: this.w * 0.16, y: this.h * 0.34, vx: this.w * 0.016, vy: -this.h * 0.007, life: 1.0 }; }
+  _firework(sx, sy) { for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 4.6;
+    this.fireworks.push({ x: sx, y: sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, tint: (Math.random() * STARDUST_COLORS.length) | 0 }); } }
   _burst(sx, sy, n, kind = 2) {
     for (let i = 0; i < n; i++) {
       const b = this.fxCursor * 6, a = (Math.PI * 2 * i) / n + Math.random() * 0.35, sp = 1.4 + Math.random() * 5.2;
@@ -122,6 +157,9 @@ export class StarlightTreeEngine {
   _step() {
     this.time += 0.016; this.angleY += this.rotVel; this.rotVel += (0.0042 - this.rotVel) * 0.03; this.windX *= 0.97;
     if (this.starPulse > 0) this.starPulse = Math.max(0, this.starPulse - 0.015);
+    this.galaxy += (this.galaxyTarget - this.galaxy) * 0.045;
+    this.scatter += (this.scatterTarget - this.scatter) * 0.06;
+    if (this.zoomPulse > 0) this.zoomPulse = Math.max(0, this.zoomPulse - 0.008);
     this.wand.vx = (this.wand.vx + (this.wand.tx - this.wand.x) * 0.22) * 0.72;
     this.wand.vy = (this.wand.vy + (this.wand.ty - this.wand.y) * 0.22) * 0.72;
     this.wand.x += this.wand.vx; this.wand.y += this.wand.vy;
@@ -132,6 +170,18 @@ export class StarlightTreeEngine {
       this.fx[b + 4] = 0.85; this.fx[b + 5] = 2; this.fxCursor = (this.fxCursor + 1) % this.FXN;
     }
     const boost = this.blizzard ? 2.1 : 1.0;
+    for (const ph of this.photos) { // 本地照片挂上树（不上传）
+      const r = 0.07 + Math.pow(ph.u, 0.86) * 0.78, a = ph.ang - this.angleY;
+      const rx = Math.cos(a) * r, rz = Math.sin(a) * r, psc = 2.8 / (2.8 + rz);
+      const ox = cx + rx * ts * psc, oy = cy + (-0.8 + ph.u * 1.48) * ts * psc, rad = 26 * psc;
+      ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.96;
+      ctx.beginPath(); ctx.arc(ox, oy, rad, 0, Math.PI * 2); ctx.clip();
+      ctx.drawImage(ph.img, ox - rad, oy - rad, rad * 2, rad * 2); ctx.restore();
+      ctx.save(); ctx.strokeStyle = th.ribbon; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ox, oy, rad, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+    this.fireworks = this.fireworks.filter((f) => f.life > 0.03);
+    for (const f of this.fireworks) { f.x += f.vx; f.y += f.vy; f.vy += 0.045; f.vx *= 0.985; f.life *= 0.965;
+      ctx.globalAlpha = f.life; const fsz = 5 + f.life * 11; ctx.drawImage(this.tintSprites[f.tint], f.x - fsz/2, f.y - fsz/2, fsz, fsz); }
     for (let i = 0; i < this.snowActiveCount; i++) {
       const b = i * 5;
       this.snow[b + 1] += this.snow[b + 2] * boost;
@@ -151,10 +201,18 @@ export class StarlightTreeEngine {
     bg.addColorStop(0, th.bgTop); bg.addColorStop(0.55, th.bgMid); bg.addColorStop(1, th.bgBot);
     ctx.fillStyle = bg; ctx.fillRect(0, 0, this.w, this.h);
 
+    this._drawScenery(ctx, th);
     if (this.zodiac) this._drawZodiac(ctx);
-    const cx = this.w * 0.5, cy = this.h * 0.52, ts = Math.min(this.w * 0.43, this.h * 0.36);
+    const cx = this.w * 0.5, cy = this.h * 0.52, ts = Math.min(this.w * 0.43, this.h * 0.36) * (1 + Math.sin(this.zoomPulse * Math.PI) * 0.55);
+    if (!this._mx) { this._mx = new Float32Array(this.N); this._my = new Float32Array(this.N); this._mz = new Float32Array(this.N); }
+    const g = this.galaxy, sc2 = 1 + this.scatter * 0.85;
+    for (let i = 0; i < this.N; i++) {
+      this._mx[i] = (this.px[i] * (1 - g) + this.gx[i] * g) * sc2;
+      this._my[i] = (this.py[i] * (1 - g) + this.gy[i] * g) * (1 + this.scatter * 0.4);
+      this._mz[i] = (this.pz[i] * (1 - g) + this.gz[i] * g) * sc2;
+    }
     projectParticlesSoA({
-      count: this.N, px: this.px, py: this.py, pz: this.pz, angleY: this.angleY,
+      count: this.N, px: this._mx, py: this._my, pz: this._mz, angleY: this.angleY + g * this.time * 0.12,
       cx, cy, treeScale: ts, fov: 2.8, outX: this.outX, outY: this.outY, outScale: this.outScale,
       bucketHeads: this.bucketHeads, bucketNext: this.bucketNext
     });
@@ -164,7 +222,9 @@ export class StarlightTreeEngine {
       for (let i = this.bucketHeads[b]; i !== -1; i = this.bucketNext[i]) {
         const sz = this.pSize[i] * this.outScale[i] * (this.starLit ? 1.18 : 1);
         ctx.globalAlpha = (0.65 + 0.35 * Math.sin(this.time * 2.8 + this.pPhase[i])) * (this.starLit ? 0.95 : 0.82);
-        ctx.drawImage(this.sprites[this.pKind[i]], this.outX[i] - sz * 0.5, this.outY[i] - sz * 0.5, sz, sz);
+        const spr = this.pTint[i] >= 0 ? this.tintSprites[this.pTint[i]] : this.sprites[this.pKind[i]];
+        ctx.drawImage(spr, this.outX[i] - sz * 0.5, this.outY[i] - sz * 0.5, sz, sz);
+        if (i % 3 === 0 && g < 0.5) { ctx.globalAlpha *= 0.16; const ry = this.h * 0.9 + (this.h * 0.9 - this.outY[i]) * 0.22; ctx.drawImage(spr, this.outX[i] - sz * 0.5, ry - sz * 0.5, sz, sz * 0.6); }
       }
     }
 
@@ -188,6 +248,18 @@ export class StarlightTreeEngine {
     }
     ctx.closePath(); ctx.fill();
 
+    for (const ph of this.photos) { // 本地照片挂上树（不上传）
+      const r = 0.07 + Math.pow(ph.u, 0.86) * 0.78, a = ph.ang - this.angleY;
+      const rx = Math.cos(a) * r, rz = Math.sin(a) * r, psc = 2.8 / (2.8 + rz);
+      const ox = cx + rx * ts * psc, oy = cy + (-0.8 + ph.u * 1.48) * ts * psc, rad = 26 * psc;
+      ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.96;
+      ctx.beginPath(); ctx.arc(ox, oy, rad, 0, Math.PI * 2); ctx.clip();
+      ctx.drawImage(ph.img, ox - rad, oy - rad, rad * 2, rad * 2); ctx.restore();
+      ctx.save(); ctx.strokeStyle = th.ribbon; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ox, oy, rad, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+    this.fireworks = this.fireworks.filter((f) => f.life > 0.03);
+    for (const f of this.fireworks) { f.x += f.vx; f.y += f.vy; f.vy += 0.045; f.vx *= 0.985; f.life *= 0.965;
+      ctx.globalAlpha = f.life; const fsz = 5 + f.life * 11; ctx.drawImage(this.tintSprites[f.tint], f.x - fsz/2, f.y - fsz/2, fsz, fsz); }
     for (let i = 0; i < this.snowActiveCount; i++) {
       const b = i * 5, sz = this.snow[b + 3];
       ctx.globalAlpha = this.blizzard ? 0.85 : 0.62;
@@ -208,6 +280,33 @@ export class StarlightTreeEngine {
       ctx.globalAlpha = 0.95; ctx.drawImage(this.sprites[2], wx - 22, wy - 22, 44, 44);
       if (this.pinchHolding) { ctx.globalCompositeOperation = 'source-over'; ctx.font = '26px sans-serif'; ctx.fillText(ORNAMENTS[this.nextOrnIdx % ORNAMENTS.length], wx, wy - 8); }
     }
+    ctx.restore();
+  }
+  _drawScenery(ctx, th) { // 极光+月亮+山林雪地（trippreview / Snowletter 雪夜）
+    ctx.save();
+    const mx = this.w * 0.82, my = this.h * 0.15;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(this.sprites[3], mx - 70, my - 70, 140, 140);
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#F4EFE0';
+    ctx.beginPath(); ctx.arc(mx, my, 24, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = th.bgTop; ctx.beginPath(); ctx.arc(mx - 11, my - 6, 21, 0, Math.PI * 2); ctx.fill();
+    for (let band = 0; band < 3; band++) {
+      ctx.beginPath();
+      for (let x = 0; x <= this.w; x += 24) {
+        const y = this.h * (0.1 + band * 0.055) + Math.sin(x * 0.004 + this.time * 0.35 + band * 1.7) * 26 + Math.sin(x * 0.011 - this.time * 0.2) * 10;
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = band === 1 ? 'rgba(150,130,240,0.16)' : 'rgba(70,230,180,0.15)';
+      ctx.lineWidth = 30 - band * 7; ctx.lineCap = 'round'; ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(6,16,26,0.88)'; ctx.beginPath(); ctx.moveTo(0, this.h * 0.88);
+    for (let x = 0; x <= this.w; x += 40) ctx.lineTo(x, this.h * 0.88 - Math.abs(Math.sin(x * 0.006 + 2)) * this.h * 0.07);
+    ctx.lineTo(this.w, this.h); ctx.lineTo(0, this.h); ctx.closePath(); ctx.fill();
+    const snowGrad = ctx.createLinearGradient(0, this.h * 0.88, 0, this.h);
+    snowGrad.addColorStop(0, 'rgba(190,215,240,0.20)'); snowGrad.addColorStop(1, 'rgba(220,238,255,0.34)');
+    ctx.fillStyle = snowGrad; ctx.fillRect(0, this.h * 0.9, this.w, this.h * 0.1);
+    ctx.fillStyle = 'rgba(4,12,20,0.92)'; ctx.font = `${Math.max(22, this.h * 0.045)}px sans-serif`; ctx.textAlign = 'left';
+    ctx.fillText('🦌', this.w * 0.1, this.h * 0.9); ctx.fillText('🦌', this.w * 0.86, this.h * 0.915);
     ctx.restore();
   }
   _drawZodiac(ctx) {

@@ -15,10 +15,21 @@
       <button id="waxSealSecretBtn" type="button" class="wax-seal" title="星辰火漆印章">
         <span>✦</span>
       </button>
-      <p class="chapter-kicker" id="returningBanner">第一章 · 平安夜星尘与初雪签名</p>
+      <p class="chapter-kicker" id="returningBanner">平安夜星尘与初雪签名</p>
       <h1 id="entryTitle">每一束降落在冬夜的星光<br />都有一棵生辰守护树</h1>
       <p class="intro-sub">选一枚圣诞标志与喜欢的昵称，输入生辰点亮属于你的星座夜空。</p>
 
+      <button type="button" id="giftOpenBtn" class="gift-hero" aria-label="点开圣诞礼盒直接点亮">
+        <span class="gift-hero-box">🎁</span>
+        <span class="gift-hero-text">为你准备了一份圣诞星光<br /><small>点开礼盒，直接点亮这棵树</small></span>
+      </button>
+      <div class="theme-switch" role="group" aria-label="主题切换">
+        <button type="button" class="theme-pill selected" data-theme-pick="aurora-gold">🌌 极光金</button>
+        <button type="button" class="theme-pill" data-theme-pick="rose-snow">🌸 粉色浪漫</button>
+        <button type="button" class="theme-pill" data-theme-pick="starlight-blue">❄️ 极光冰雪</button>
+        <button type="button" class="theme-pill" data-theme-pick="amber-flame">🕯️ 暖焰琥珀</button>
+      </div>
+      <p class="form-optional-tip">想写上名字与生辰，让星图只属于你？在下面填（选填）</p>
       <form id="passportForm" novalidate>
         <div class="field-group">
           <label>选一枚你的圣诞专属标志</label>
@@ -56,13 +67,6 @@
           <button type="submit" id="enterCameraBtn" class="btn-primary">开启指尖手势魔法</button>
           <button type="button" id="enterTouchBtn" class="btn-secondary">暂不开镜头，直接用指尖触屏游玩</button>
         </div>
-        
-        <nav class="chapter-nav" aria-label="圣诞五章" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px">
-          <a href="./tree/" style="border:1px solid #e0cda866;background:#0919329e;color:#fff3d8;border-radius:22px;padding:.55em 1.1em;font-size:13px;text-decoration:none">🎄 第二章 · 点亮属于你的圣诞树</a>
-          <a href="./snowletter/" style="border:1px solid #97b1d75e;background:#0919329e;color:#e3e9f3;border-radius:22px;padding:.55em 1.1em;font-size:13px;text-decoration:none">❄️ 第三章 · Snowletter 寄一场雪</a>
-          <a href="./snowletter/pink-christmas/" style="border:1px solid #e5b8c666;background:#2a12209e;color:#ffe3ec;border-radius:22px;padding:.55em 1.1em;font-size:13px;text-decoration:none">✧ 第四章 · 粉色圣诞 Celestial Noël</a>
-          <a href="./teardown/" style="border:1px solid #e8c87a66;background:#1a14089e;color:#ffe9b8;border-radius:22px;padding:.55em 1.1em;font-size:13px;text-decoration:none">🔍 第五章 · 拆解篇 四棵圣诞树优缺点全拆</a>
-        </nav>
         <p class="privacy-note">手势仅在你设备本地实时识别，画面绝不录制或上传；手机、平板、电脑均可畅玩。</p>
       </form>
     </div>
@@ -83,6 +87,15 @@
         <button type="button" id="openClimaxQuickBtn" class="icon-pill" title="拆盲盒、初雪写字与写回信">💌 礼盒与回信</button>
         <button type="button" id="muteBtn" class="icon-pill" aria-label="开关声音">🔔 声音</button>
         <button type="button" id="cameraToggleBtn" class="icon-pill" aria-label="开关手势镜头">📷 魔镜</button>
+        <button type="button" id="galaxyBtn" class="icon-pill" title="点树展开银河">🌌 银河</button>
+        <button type="button" id="scatterBtn" class="icon-pill" title="Z 散开 / 空格聚合">✨ 散开</button>
+        <button type="button" id="photoBtn" class="icon-pill" title="把本地照片挂上树，不上传">🖼️ 照片</button>
+        <input id="photoInput" type="file" accept="image/*" multiple class="hidden" />
+        <button type="button" id="codeOverlayBtn" class="icon-pill" title="代码浮层">⌨️ 代码</button>
+        <button type="button" id="customizeBtn" class="icon-pill" title="定制标题、收件人与祝福">✎ 定制</button>
+        <button type="button" id="cardDownloadBtn" class="icon-pill" title="下载独立贺卡文件发给朋友">💌 贺卡</button>
+        <button type="button" id="replayBtn" class="icon-pill" title="重播开场">↺ 重播</button>
+        <button type="button" id="pureModeBtn" class="icon-pill" title="纯净录屏：隐藏界面">🎬 纯净</button>
       </div>
     </div>
 
@@ -98,6 +111,10 @@
       <div class="energy-track"><div id="energyFill" class="energy-fill"></div></div>
     </div>
 
+    <div id="stardustPalette" class="stardust-palette" role="group" aria-label="星屑上色：选颜色后拖过树身">
+      <button type="button" class="stardust-chip selected" data-stardust="-1" title="游玩模式">✋</button>
+    </div>
+    <pre id="codeOverlay" class="code-overlay hidden" aria-hidden="true"></pre>
     <!-- 底部手势指引 + 触屏直点魔法胶囊 -->
     <nav class="gesture-dock" aria-label="指尖魔法动作">
       <button type="button" id="actSnowBtn" class="dock-pill">
@@ -114,6 +131,7 @@
       </button>
     </nav>
   </header>
+  <button type="button" id="pureExitBtn" class="pure-exit hidden">✕ 退出纯净模式</button>
 
   <!-- 第 4 幕 A：悬念拉满但结局 100% 预定的圣诞星辰盲盒抽奖 -->
   <section id="blindBoxModal" class="overlay hidden" aria-labelledby="blindBoxTitle">
