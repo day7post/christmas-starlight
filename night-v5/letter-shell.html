@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1723"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="application-version" content="0.11.0"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>一棵圣诞树，送给你</title><link rel="icon" href="data:,">
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1723"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="application-version" content="0.11.0"><meta name="author" content="day7post"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>一棵圣诞树，送给你</title><link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0a1622;color:#f0e6d3}
 body{font-family:'Songti SC','STSong','Noto Serif CJK SC','PingFang SC',serif}button{font:inherit;cursor:pointer}
@@ -20,10 +20,16 @@ body{font-family:'Songti SC','STSong','Noto Serif CJK SC','PingFang SC',serif}bu
 #shared-photo img{display:block;max-width:90vw;max-height:76vh;margin:auto;object-fit:contain}
 #shared-photo button{display:block;margin:12px auto 0;background:transparent;color:#f0e6d3;border:0;padding:6px 16px}
 /* EMBED_GALAXY_STYLE */
+
+#creator-credit{position:absolute;left:clamp(18px,3vw,44px);bottom:max(18px,env(safe-area-inset-bottom));z-index:5;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(10,23,32,.58);border:1px solid rgba(223,203,164,.38);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#e8d7b7;text-decoration:none;font:400 12px/1.4 'PingFang SC','Microsoft YaHei',sans-serif;letter-spacing:.06em;text-shadow:0 1px 8px rgba(7,19,32,.8);transition:border-color .25s,color .25s,background .25s}
+#creator-credit:hover,#creator-credit:focus-visible{color:#fff2d5;border-color:#dfcba4;background:rgba(10,23,32,.78);outline:none}
+#creator-credit .creator-name{font-weight:600;color:#f6e7c4}
+#creator-credit .creator-star{color:#ffd98a}
+@media(max-width:690px){#creator-credit{left:14px;bottom:max(12px,env(safe-area-inset-bottom));padding:7px 11px;font-size:11px}}
 </style></head><body><main id="night" aria-label="朋友送来的互动光树"><canvas id="land"></canvas><canvas id="photons"></canvas><canvas id="air"></canvas></main>
 <section class="letter" aria-label="朋友的祝福"><h1 id="to"></h1><p id="wish"></p><p id="from"></p></section>
 <dialog id="shared-photo" aria-label="随信照片"><img id="shared-picture" alt="朋友随信寄来的照片"><button type="button" id="close-photo">收起照片</button></dialog>
-<div id="reader-controls" hidden><button type="button" id="view-photo" hidden>看照片</button><button type="button" id="replay">重看点亮</button><button type="button" id="audio" aria-pressed="false">开启音乐</button><button type="button" id="spread" aria-pressed="false">展开星河</button><p id="direction"></p></div><noscript>请用浏览器打开，并启用 JavaScript 来欣赏这棵光树。</noscript>
+<a id="creator-credit" href="https://github.com/day7post/christmas-starlight" target="_blank" rel="noopener noreferrer" aria-label="原创 day7post，在 GitHub 给 christmas-starlight 点星星"><span aria-hidden="true">✦</span><span>原创 <span class="creator-name">day7post</span></span><span aria-hidden="true">·</span><span class="creator-star" aria-hidden="true">⭐</span><span>在 GitHub 点星星 ↗</span></a><div id="reader-controls" hidden><button type="button" id="view-photo" hidden>看照片</button><button type="button" id="replay">重看点亮</button><button type="button" id="audio" aria-pressed="false">开启音乐</button><button type="button" id="spread" aria-pressed="false">展开星河</button><p id="direction"></p></div><noscript>请用浏览器打开，并启用 JavaScript 来欣赏这棵光树。</noscript>
 <script type="application/json" id="tree-data">null</script>
 <script type="application/json" id="tree-example"><!-- EMBED_EXAMPLE --></script>
 <!-- EMBED_RENDERER -->
