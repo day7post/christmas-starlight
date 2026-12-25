@@ -16,7 +16,7 @@ class WinterMusic {
     // audible autoplay get it on the first tap/keypress anywhere on the page.
     const kick = (e) => {
       if (!this.autoWanted || this.userOff || this.on) return;
-      if (e && e.target && e.target.closest && e.target.closest('#sound,#bg-song')) return;
+      if (e && e.target && e.target.closest && e.target.closest('#sound')) return;
       this.enable(true).then(() => this.syncButton()).catch(() => {});
     };
     document.addEventListener('pointerdown', kick, true);
@@ -31,52 +31,57 @@ class WinterMusic {
     btn.setAttribute('aria-label', this.on ? '关闭音乐' : '开启音乐');
     btn.title = this.on ? '关闭音乐' : '开启音乐';
   }
-  // Background song: Mr. "Broken Heart" — YOUYA (松下優也), streamed via
-  // NetEase Cloud Music's official outchain player (song id 22746816),
-  // which plays on mainland networks where YouTube embeds show a blank page.
-  // Audio is not hosted in this repo.
+  // Background song: Mr. "Broken Heart" — YOUYA (松下優也).
+  // NetEase outchain/outer-url for this VIP track returns 404, so the old
+  // iframe player was silent. Use a direct <audio> element with Apple's
+  // official preview stream instead: a real media element obeys the page's
+  // user gesture, so the first tap anywhere reliably starts sound. It loops.
   ensureSong() {
-    if (this.songFrame) return;
+    if (this.songAudio) return;
     const box = document.createElement('div');
     box.id = 'bg-song';
     box.setAttribute('aria-label', '背景音乐 Mr. Broken Heart');
     box.style.cssText =
-      'position:fixed;left:12px;bottom:12px;z-index:5;width:300px;max-width:78vw;' +
-      'background:rgba(6,14,24,.72);border:1px solid rgba(255,215,160,.35);border-radius:12px;' +
-      'padding:6px;color:#ffe9c4;font:12px/1.4 system-ui,sans-serif;backdrop-filter:blur(8px)';
-    const label = document.createElement('div');
-    label.textContent = '♪ Mr. "Broken Heart" — YOUYA';
-    label.style.cssText = 'padding:2px 4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-    const frame = document.createElement('iframe');
-    frame.title = 'Mr. "Broken Heart" — YOUYA';
-    frame.src =
-      'https://music.163.com/outchain/player?type=2&id=22746816&auto=1&height=66';
-    frame.allow = 'autoplay; encrypted-media';
-    frame.style.cssText = 'display:block;width:100%;height:86px;border:0;border-radius:8px;background:transparent';
-    box.append(label, frame);
+      'position:fixed;left:12px;bottom:12px;z-index:5;' +
+      'background:rgba(6,14,24,.72);border:1px solid rgba(255,215,160,.35);border-radius:999px;' +
+      'padding:6px 12px;color:#ffe9c4;font:12px/1.4 system-ui,sans-serif;backdrop-filter:blur(8px);cursor:pointer';
+    box.textContent = '♪ Mr. "Broken Heart" — YOUYA · 点任意处播放';
+    box.addEventListener('click', () => {
+      if (this.on) this.enable(false).then(() => this.syncButton());
+      else this.enable(true).then(() => this.syncButton());
+    });
+    const audio = document.createElement('audio');
+    audio.src =
+      'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/bc/d7/cf/bcd7cf36-0849-1112-1f1d-80dc55ae6e86/mzaf_4114643503365356259.plus.aac.p.m4a';
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.volume = 0.85;
+    audio.addEventListener('playing', () => {
+      this.on = true;
+      box.textContent = '♪ Mr. "Broken Heart" — YOUYA';
+      this.syncButton();
+    });
+    audio.addEventListener('error', () => {
+      // Fallback to the other album's preview stream.
+      if (!audio.dataset.fallback) {
+        audio.dataset.fallback = '1';
+        audio.src =
+          'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e6/d5/3d/e6d53dfc-f632-7ef1-4a08-349874a66d53/mzaf_15478493420245987922.plus.aac.p.m4a';
+        if (!this.userOff) audio.play().catch(() => {});
+      }
+    });
     document.body.append(box);
     this.songBox = box;
-    this.songFrame = frame;
+    this.songAudio = audio;
   }
-  playSong() {
+  async playSong() {
     this.ensureSong();
     this.songBox.style.display = '';
-    // Single-song outchain player does not loop; reload it after the track
-    // (3:38) so the background song repeats.
-    clearTimeout(this.loopTimer);
-    this.loopTimer = setTimeout(() => {
-      if (!this.on || !this.songFrame) return;
-      this.songFrame.src =
-        'https://music.163.com/outchain/player?type=2&id=22746816&auto=1&height=66&_=' + Date.now();
-      this.playSong();
-    }, 222000);
+    await this.songAudio.play(); // throws if autoplay blocked -> caller retries on tap
   }
   pauseSong() {
-    clearTimeout(this.loopTimer);
-    // Removing the player is the reliable way to stop its audio.
-    this.songBox?.remove();
-    this.songBox = null;
-    this.songFrame = null;
+    this.songAudio?.pause();
+    if (this.songBox) this.songBox.textContent = '♪ Mr. "Broken Heart" — YOUYA · 点任意处播放';
   }
   async context() {
     const Audio = window.AudioContext || window.webkitAudioContext;
@@ -146,11 +151,18 @@ class WinterMusic {
     }
     if (this.on) return;
     this.userOff = false;
+    // Song first, and only count as on once it is really playing.
+    // If audible autoplay is blocked this throws and this.on stays false,
+    // so the first-tap handler keeps retrying instead of giving up.
+    try {
+      await this.playSong();
+    } catch {
+      this.on = false;
+      this.syncButton();
+      return;
+    }
     this.on = true;
     this.syncButton();
-    // Song first: it is an embedded player and must not wait on the
-    // WebAudio context, whose resume() can hang until a user gesture.
-    this.playSong();
     try {
       const c = await Promise.race([
         this.context(),
