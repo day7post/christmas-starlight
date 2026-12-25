@@ -16,7 +16,7 @@ npx serve .
 
 ## 融合四棵圣诞树（2026-12-25，全部融进主站本身）
 
-学习 trippreview「点亮属于你的圣诞树」、Snowletter「寄一场雪」、DYillion Starlight Tree、Olivia Bennett 3D 粒子树后，优点直接改造进本站代码（不再分章节）：
+学习 trippreview「点亮属于你的圣诞树」、Snowletter「寄一场雪」、DYillion Starlight Tree、Olivia Bennett 3D 粒子树后，优点直接改造进本站代码（全部塞进这一棵树）：
 
 - **trippreview**：月银/烟粉/杏桃/琥珀/翡翠/鸢尾星屑拖过树身层层上色；点树/双击展开银河；顶星点亮镜头推近+烟花；极光、月亮、山林、小鹿、雪地倒影雪夜场景。
 - **Snowletter**：零说明首屏——礼盒一点直达，名字生辰表单后置为选填；粉色浪漫主题前置可选。

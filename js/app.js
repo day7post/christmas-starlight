@@ -1,11 +1,11 @@
-import { CHRISTMAS_AVATARS, RANDOM_CHRISTMAS_NICKNAMES, maxDaysInMonth, validateBirthday, getZodiacProfile, daysUntilNextBirthday } from './zodiac.js';
-import { getFestivalChapters, buildFestivalCalendarICS, savePassportMemory, loadPassportMemory } from './festivals.js';
-import { encodeGiftToken, decodeGiftToken, resolveGiftContent } from './crypto-gifts.js';
-import { isValidAppsScriptWebhook, loadEndpointConfig, saveEndpointConfig, sendEntryUnlock, sendStarWish, sendStudioActivationProbe } from './telemetry.js';
-import { MusicBoxAudio } from './audio.js';
-import { SnowWriterPad } from './snow-writer.js';
-import { StarlightTreeEngine, STARDUST_COLORS } from './tree3d.js';
-import { HandMagicController } from './gestures.js';
+import { CHRISTMAS_AVATARS, RANDOM_CHRISTMAS_NICKNAMES, maxDaysInMonth, validateBirthday, getZodiacProfile, daysUntilNextBirthday } from './zodiac.js?v=20261225-nochapter';
+import { getFestivalHooks, buildFestivalCalendarICS, savePassportMemory, loadPassportMemory } from './festivals.js?v=20261225-nochapter';
+import { encodeGiftToken, decodeGiftToken, resolveGiftContent } from './crypto-gifts.js?v=20261225-nochapter';
+import { isValidAppsScriptWebhook, loadEndpointConfig, saveEndpointConfig, sendEntryUnlock, sendStarWish, sendStudioActivationProbe } from './telemetry.js?v=20261225-nochapter';
+import { MusicBoxAudio } from './audio.js?v=20261225-nochapter';
+import { SnowWriterPad } from './snow-writer.js?v=20261225-nochapter';
+import { StarlightTreeEngine, STARDUST_COLORS } from './tree3d.js?v=20261225-nochapter';
+import { HandMagicController } from './gestures.js?v=20261225-nochapter';
 
 const $ = (id) => document.getElementById(id);
 const on = (id, ev, fn) => $(id).addEventListener(ev, fn);
@@ -67,7 +67,7 @@ function initPassport() {
       state.avatar = saved.avatar;
       grid.querySelectorAll('.avatar-chip').forEach((c) => c.classList.toggle('selected', c.dataset.icon === saved.avatar));
     }
-    $('returningBanner').textContent = `欢迎回来，${saved.avatar || '🦌'} ${saved.name} · 第一章圣诞初雪篇`;
+    $('returningBanner').textContent = `欢迎回来，${saved.avatar || '🦌'} ${saved.name} · 圣诞初雪`;
   }
 
   on('randomNickBtn', 'click', () => { $('nicknameInput').value = RANDOM_CHRISTMAS_NICKNAMES[(Math.random() * RANDOM_CHRISTMAS_NICKNAMES.length) | 0]; });
@@ -168,12 +168,12 @@ function openClimax() {
   $('letterSignature').textContent = `—— ${g.signature}`;
   if (!snowPad) snowPad = new SnowWriterPad($('snowPadCanvas'), audio); else snowPad.resize(false);
 
-  const list = $('festivalChaptersList'); list.textContent = '';
-  for (const ch of getFestivalChapters({ name: state.name, avatar: state.avatar, month: state.month, day: state.day }).slice(1)) {
-    const card = document.createElement('div'); card.className = 'chapter-card';
-    const top = document.createElement('div'); top.className = 'chapter-card-top';
-    const st = document.createElement('strong'); st.textContent = `${ch.icon} ${ch.chapterNo} · ${ch.title}`;
-    const bg = document.createElement('span'); bg.className = 'chapter-badge'; bg.textContent = ch.badge;
+  const list = $('festivalHooksList'); list.textContent = '';
+  for (const ch of getFestivalHooks({ name: state.name, avatar: state.avatar, month: state.month, day: state.day }).slice(1)) {
+    const card = document.createElement('div'); card.className = 'hook-card';
+    const top = document.createElement('div'); top.className = 'hook-card-top';
+    const st = document.createElement('strong'); st.textContent = `${ch.icon} ${ch.title}`;
+    const bg = document.createElement('span'); bg.className = 'hook-badge'; bg.textContent = ch.badge;
     const desc = document.createElement('p'); desc.textContent = ch.hookTeaser;
     const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'text-action';
     btn.textContent = `📅 将 ${ch.targetDateStr} 开启提醒存入手机/电脑日历`;

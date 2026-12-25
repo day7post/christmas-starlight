@@ -1,4 +1,4 @@
-import { daysUntilNextBirthday, getNextBirthdayDate } from './zodiac.js';
+import { daysUntilNextBirthday, getNextBirthdayDate } from './zodiac.js?v=20261225-nochapter';
 
 const PASSPORT_KEY = 'xmas_starlight_passport_v1';
 const CHUXI_LIST = [['2027-02-05', '丁未羊年除夕夜'], ['2028-01-25', '戊申猴年除夕夜']];
@@ -15,25 +15,25 @@ function getNextLunar(now) {
   return { dateStr: `${ny}-02-01`, label: '新春除夕夜', daysLeft: (Date.UTC(ny, 1, 1) - utcNow) / 86400000 };
 }
 
-export function getFestivalChapters({ name = '你', avatar = '🦌', month = 1, day = 1, now = new Date() }) {
+export function getFestivalHooks({ name = '你', avatar = '🦌', month = 1, day = 1, now = new Date() }) {
   const clean = (name || '你').trim();
   const lunar = getNextLunar(now);
   const bDays = daysUntilNextBirthday(month, day, now);
   const bStr = fmtYMD(getNextBirthdayDate(month, day, now));
   return [
     {
-      id: 'christmas', chapterNo: '第一章', badge: '当前开放 ✦', icon: '🎄',
+      id: 'christmas', badge: '当前开放 ✦', icon: '🎄',
       title: '平安夜星尘与初雪签名', unlocked: true, daysLeft: 0, targetDateStr: fmtYMD(now),
       hookTeaser: '隔空手势唤雪挂礼盒、开启预定星辰盲盒，并在初雪上留下你的亲笔拓片。'
     },
     {
-      id: 'lunar-new-year', chapterNo: '第二章', badge: lunar.daysLeft === 0 ? '今日开启 ✦' : `倒计时 ${lunar.daysLeft} 天`,
+      id: 'lunar-new-year', badge: lunar.daysLeft === 0 ? '今日开启 ✦' : `倒计时 ${lunar.daysLeft} 天`,
       icon: '🧧', title: `${lunar.label} · 哈气窗花与漫天烟火`, unlocked: lunar.daysLeft === 0,
       daysLeft: lunar.daysLeft, targetDateStr: lunar.dateStr,
       hookTeaser: `这片初雪将在 ${lunar.dateStr} 化作除夕漫天烟火与结霜玻璃窗——凭同一张通行证回来，开启你的新春预定盲盒。`
     },
     {
-      id: 'personal-birthday', chapterNo: '专属终章', badge: bDays === 0 ? '生辰快乐 ✦' : `倒计时 ${bDays} 天`,
+      id: 'personal-birthday', badge: bDays === 0 ? '生辰快乐 ✦' : `倒计时 ${bDays} 天`,
       icon: '🎂', title: `${avatar} ${clean} 的 ${month}月${day}日 生辰星辰礼`, unlocked: bDays === 0,
       daysLeft: bDays, targetDateStr: bStr,
       hookTeaser: `你今天留下的初雪签名与心愿已被悄悄珍藏。${bStr} 生辰当天回到这里，专属于你的生辰大奖将准时启封。`

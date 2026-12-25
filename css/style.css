@@ -114,7 +114,7 @@ html, body {
   box-shadow: 0 6px 18px rgba(158, 42, 43, 0.55);
 }
 
-.chapter-kicker {
+.kicker {
   text-align: center;
   font-size: 12.5px;
   color: var(--gold);
@@ -630,33 +630,33 @@ input:focus, select:focus, textarea:focus {
   text-align: center;
 }
 
-.chapters-grid {
+.hooks-grid {
   display: grid;
   gap: 10px;
   margin-top: 10px;
 }
 
-.chapter-card {
+.hook-card {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(244, 223, 168, 0.2);
   border-radius: 14px;
   padding: 12px 14px;
 }
 
-.chapter-card-top {
+.hook-card-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 5px;
 }
 
-.chapter-card-top strong {
+.hook-card-top strong {
   font-family: var(--serif);
   font-size: 14px;
   color: var(--gold-strong);
 }
 
-.chapter-badge {
+.hook-badge {
   font-size: 11.5px;
   padding: 2px 9px;
   border-radius: 99px;
@@ -664,7 +664,7 @@ input:focus, select:focus, textarea:focus {
   color: var(--gold);
 }
 
-.chapter-card p {
+.hook-card p {
   font-size: 12.5px;
   color: var(--text-muted);
   line-height: 1.55;

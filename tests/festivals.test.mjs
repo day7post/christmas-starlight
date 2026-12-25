@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  getFestivalChapters,
+  getFestivalHooks,
   buildFestivalCalendarICS
 } from '../js/festivals.js';
 
-test('test_festival_chapters_include_christmas_lunar_new_year_and_personal_birthday', () => {
+test('test_festival_hooks_include_christmas_lunar_new_year_and_personal_birthday', () => {
   const now = new Date(2026, 11, 24, 20, 0, 0);
-  const chapters = getFestivalChapters({
+  const hooks = getFestivalHooks({
     name: '小鹿',
     avatar: '🦌',
     month: 3,
@@ -15,17 +15,17 @@ test('test_festival_chapters_include_christmas_lunar_new_year_and_personal_birth
     now
   });
 
-  assert.equal(chapters.length, 3);
-  assert.equal(chapters[0].id, 'christmas');
-  assert.equal(chapters[0].unlocked, true);
+  assert.equal(hooks.length, 3);
+  assert.equal(hooks[0].id, 'christmas');
+  assert.equal(hooks[0].unlocked, true);
 
-  const spring = chapters.find((c) => c.id === 'lunar-new-year');
+  const spring = hooks.find((c) => c.id === 'lunar-new-year');
   assert.ok(spring);
   assert.equal(spring.unlocked, false);
   assert.ok(spring.daysLeft > 0);
   assert.ok(spring.hookTeaser.includes('窗花') || spring.hookTeaser.includes('烟火'));
 
-  const bday = chapters.find((c) => c.id === 'personal-birthday');
+  const bday = hooks.find((c) => c.id === 'personal-birthday');
   assert.ok(bday);
   assert.ok(bday.title.includes('小鹿'));
   assert.equal(bday.daysLeft, 81);
