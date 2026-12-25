@@ -19,4 +19,5 @@ npx serve .
 - **第一章 · 平安夜星尘与初雪签名**（本站原有）：手势/触屏星尘守护树、生辰星座、盲盒、初雪签名、回信。
 - **第二章 · 点亮属于你的圣诞树**（`tree/`）：吸收 trippreview2026.xyz/tree 的风格与玩法复刻整合——深蓝雪夜稀疏暖金光点树形、雪地倒影、小鹿与极光；月银/烟粉/杏桃/琥珀星屑拖拽上色层层叠加；放顶星后镜头穿进树心、烟花绽放、拉远看整棵树；点树展开银河、拖动旋转、长按牵起星光、轻点收回；横版演示左侧上滚真实代码，银河展开后雪花与金星；含制作手册与原提示词。
 - **第三章 · Snowletter 寄一场雪**（`snowletter/`）：完整收进 shrimp19.github.io/snowletter——银杉主篇（蓝调暮色、金蓝彩球、光之缎带、金星、雪地礼物，Replay / Snow+ / 下载源码）与粉色圣诞 Celestial Noël（`snowletter/pink-christmas/`，Three.js 演出、分层调色、音乐，MIT License 见其目录）。
-- **拆解篇 · 四棵圣诞树优缺点全拆**（`teardown/`）：用第一性原理（六条公理）+ 苏格拉底式十问，逐个拆解 trippreview、Snowletter、DYillion Starlight Tree、Olivia Bennett 3D 粒子树的全部优缺点，含对照表与本站取舍结论（P0 偷独立贺卡导出/纯净录屏/零说明首屏）。
+- **第四章 · 粉色圣诞 Celestial Noël**（`snowletter/pink-christmas/`）：Three.js 演出、分层调色、音乐，MIT License 见其目录。
+- **第五章 · 拆解篇 四棵圣诞树优缺点全拆**（`teardown/`）：用第一性原理（六条公理）+ 苏格拉底式十问，逐个拆解 trippreview、Snowletter、DYillion Starlight Tree、Olivia Bennett 3D 粒子树的全部优缺点，含对照表与本站取舍结论（P0 偷独立贺卡导出/纯净录屏/零说明首屏）。
