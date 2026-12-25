@@ -4,9 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>四季星辰 · 平安夜星尘与初雪签名</title>
-  <link rel="stylesheet" href="./css/style.css?v=20261225-nochapter" />
+  <link rel="stylesheet" href="./css/style.css?v=20261225-allengines" />
 </head>
 <body>
+  <!-- 五棵开源圣诞树引擎全部塞进本仓库，顶部一键切换 -->
+  <nav id="engineSwitch" aria-label="圣诞树引擎切换">
+    <button type="button" class="engine-pill selected" data-engine="">🎄 四季星辰</button>
+    <button type="button" class="engine-pill" data-engine="./vendor/stardust/index.html">✨ 星屑上色</button>
+    <button type="button" class="engine-pill" data-engine="./vendor/snowletter/index.html">❄️ 寄一场雪</button>
+    <button type="button" class="engine-pill" data-engine="./vendor/pink-christmas/index.html">🌸 粉色圣诞</button>
+    <button type="button" class="engine-pill" data-engine="./vendor/starlight-card/index.html">💌 星光贺卡</button>
+    <button type="button" class="engine-pill" data-engine="./vendor/particle/index.html">🎀 粉色粒子</button>
+  </nav>
+  <iframe id="engineFrame" title="圣诞树引擎" hidden></iframe>
+  <script>
+    document.querySelectorAll('.engine-pill').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.engine-pill').forEach(b => b.classList.toggle('selected', b === btn));
+      const frame = document.getElementById('engineFrame');
+      if (btn.dataset.engine) { frame.src = btn.dataset.engine; frame.hidden = false; }
+      else { frame.hidden = true; frame.removeAttribute('src'); }
+    }));
+  </script>
   <canvas id="treeCanvas" aria-label="3D星尘守护圣诞树舞台"></canvas>
 
   <!-- 第 0 幕：火漆星辰通行证 -->
@@ -284,6 +302,6 @@
     </div>
   </section>
 
-  <script type="module" src="./js/app.js?v=20261225-nochapter"></script>
+  <script type="module" src="./js/app.js?v=20261225-allengines"></script>
 </body>
 </html>
